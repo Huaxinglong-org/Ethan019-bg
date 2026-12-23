@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repo-checks:
+    name: Repository Hygiene & Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure no secret env files are tracked
+        run: |
+          set -euo pipefail
+          BAD_FILES="$(git ls-files | grep -E '(^|/)\.env(\..+)?$' | grep -vE '(^|/)\.env\.example$' || true)"
+          if [ -n "$BAD_FILES" ]; then
+            echo "::error::Tracked secret environment file(s) detected:"
+            echo "$BAD_FILES"
+            exit 1
+          fi
+
+      - name: Check for unresolved merge conflict markers
+        run: |
+          set -euo pipefail
+          if git grep -nE '^(<{7}|={7}|>{7})' -- ':!.github/workflows/ci.yml'; then
+            echo "::error::Unresolved merge conflict markers found."
+            exit 1
+          fi
+
+      - name: Validate YAML files
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import sys
+
+          try:
+              import yaml
+          except ImportError:
+              print("PyYAML is not preinstalled; installing minimal dependency...", file=sys.stderr)
+              import subprocess
+              subprocess.check_call([sys.executable, "-m", "pip", "install", "--quiet", "pyyaml"])
+              import yaml
+
+          files = sorted(
+              list(pathlib.Path(".").rglob("*.yml"))
+              + list(pathlib.Path(".").rglob("*.yaml"))
+          )
+          files = [p for p in files if ".git" not in p.parts]
+          if not files:
+              print("No YAML files found.")
+              sys.exit(0)
+
+          errors = 0
+          for path in files:
+              try:
+                  with path.open("r", encoding="utf-8") as f:
+                      list(yaml.safe_load_all(f))
+                  print(f"OK: {path}")
+              except Exception as exc:
+                  print(f"::error file={path}::Invalid YAML: {exc}")
+                  errors += 1
+
+          sys.exit(1 if errors else 0)
+          PY
+
+      - name: Verify required baseline files exist
+        run: |
+          set -euo pipefail
+          for f in README.md LICENSE CONTRIBUTING.md .gitignore .env.example .editorconfig docs/architecture.md; do
+            if [ ! -f "$f" ]; then
+              echo "::error::Required baseline file missing: $f"
+              exit 1
+            fi
+          done
+          echo "All required baseline files are present."
+
+      # 選定技術棧後，可在此處擴充對應的檢查任務，例如：
+      # - Node.js / TS: npm ci && npm run lint && npm test && npm run build
+      # - Python: ruff check . && pytest
+      # - Go: go vet ./... && go test ./...
