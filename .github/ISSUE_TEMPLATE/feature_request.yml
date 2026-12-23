@@ -1,0 +1,27 @@
+name: 功能需求
+description: 提出新功能、架構改善或文件擴充建議
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: 需求背景與目標
+      description: 描述想解決的問題，以及這個功能帶來的價值。
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建議方案
+      description: 描述你預期的介面、流程或架構調整方向。
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 其他替代方案或補充
+      description: 若有評估過其他做法，可在此記錄。

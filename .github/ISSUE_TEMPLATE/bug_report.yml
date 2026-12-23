@@ -1,0 +1,51 @@
+name: Bug 回報
+description: 回報問題、錯誤或非預期行為
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: 感謝回報問題！請盡可能提供重現步驟與環境資訊。
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 問題描述
+      description: 簡潔描述發生的問題與預期行為的差異。
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 重現步驟
+      placeholder: |
+        1. 前往 / 執行 ...
+        2. 輸入 ...
+        3. 觀察到錯誤 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 預期行為
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: 環境資訊
+      placeholder: |
+        - OS:
+        - Runtime / 版本:
+        - Commit / Branch:
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相關日誌或截圖
+      description: 請確認移除任何金鑰、Token 或敏感資料。
+      render: shell
